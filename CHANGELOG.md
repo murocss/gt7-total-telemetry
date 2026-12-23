@@ -12,6 +12,48 @@ etiqueta `vX.Y.Z` com o resumo dela (`git tag -n9` lista todas).
 
 ---
 
+## 0.18.0 — 23/12/2026 — Combustível ao vivo
+
+Primeiro recurso da rodada "durante a corrida" (combinada em 09/11): cartão
+"Combustível ao vivo" no Painel, com quanto sobra ou falta para terminar,
+quantas voltas o tanque dura, o consumo por volta e quantas voltas faltam.
+
+**A conta** (`gt7/ao_vivo.py`, `CombustivelAoVivo`) fica no núcleo, sem
+tkinter, e não depende de sessão aberta. Quem a alimenta é o ciclo da
+interface (20 por segundo, em qualquer aba e com a tela congelada), não a
+thread de rede: nada é chamado por pacote. A virada vista até 50 ms atrasada
+custa uns 0,003 L.
+
+- **Volta limpa**: vista da linha à linha, sem o tanque subir, sem buraco de
+  mais de 1 s na telemetria e com pelo menos 97% da volta mais longa. A
+  volta 1 fora de corrida não entra: na sala de treino ela começa na saída
+  do box (Yas Marina, 16/11: 2,35 L contra 4,7 L de uma inteira).
+- **Média das 3 últimas.** Na corrida de 26/10, com 3 ou com 5 voltas o erro
+  da sobra prevista é o mesmo (0,47 e 0,46 L em média); 3 acompanha antes a
+  troca de mapa de combustível.
+- **Fim da prova**: o total de voltas que o jogo manda; sem ele, a prova
+  calculada na aba Estratégia para a pista do campo (por voltas ou por
+  tempo). A nota do cartão diz qual valeu. Por tempo, acaba na 1ª passagem
+  depois do zero, contado da abertura da volta 1: quem conecta depois disso
+  não vê o saldo.
+- **Cores**: vermelho falta; amarelo sobra menos de meia volta; verde sobra
+  mais. Com parada ainda por fazer, "faltam" é o que se tem de abastecer.
+- Contador de volta andando para trás ou outro carro recomeça a medida: pode
+  ser outra pista.
+
+**Conferido com a corrida real de 26/10** (cópia, a 20 Hz): da parada até a
+bandeirada a sobra prevista ficou entre 2,5 e 4,0 L; terminou com 2,77 L.
+Virou teste em `test_sessoes_reais.py`. Não foi conferido com o console
+ligado: o `total_laps` numa corrida por tempo nunca foi medido.
+
+**O cartão fica ao lado dos pneus.** Numa linha própria, ele empurrava os
+pneus para fora da janela padrão (visto na captura de tela). As colunas dos
+pneus ficaram mais estreitas para caber em 1000 px.
+
+Simulador: `--corrida N` (total de voltas no pacote) e `--consumo` (L/s).
+Inventário da interface regravado: só entraram os textos do cartão. 445 →
+470 testes, em 3.14 (o 3.13 não está instalado no computador novo).
+
 ## 0.17.0 — 16/11/2026 — Estratégia: confiança mínima, voltas digitadas e mapa por pneu
 
 O piloto listou o que o recurso de estratégia tem de cumprir e pediu para

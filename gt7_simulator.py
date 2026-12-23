@@ -49,6 +49,8 @@ class Config:
         self.balanco = kw.get("balanco", 0.0)        # -1 sub .. +1 sobre
         self.reinicia = kw.get("reinicia", 0)        # zera lap_count a cada N
         self.voltas = kw.get("voltas", 0)            # encerra após N (0 = sem fim)
+        self.corrida = kw.get("corrida", 0)          # total de voltas no pacote
+        self.consumo = kw.get("consumo", 0.006)      # L/s com o pé no fundo
 
 
 class Carro:
@@ -293,7 +295,8 @@ class Carro:
             self.temp[r] = min(150.0, max(40.0, self.temp[r] + (aquece - esfria) * dt))
 
         if self.box_restante <= 0:
-            self.combustivel = max(0.0, self.combustivel - self.acel * 0.006 * dt)
+            self.combustivel = max(0.0, self.combustivel - self.acel
+                                   * self.cfg.consumo * dt)
         self.na_zebra = abs(k) > 0.0016 and self.v > 25
         return x, z, dx, dz
 
@@ -357,7 +360,7 @@ def build_packet(carro: Carro, packet_id: int, ptype: str,
             0.02 + carro.a_lat / 700.0 * (1 if r[1] == "l" else -1))
     put("packet_id", packet_id)
     put("lap_count", carro.volta)
-    put("total_laps", 0)
+    put("total_laps", carro.cfg.corrida)
     put("best_lap_ms", carro.melhor_volta_ms)
     put("last_lap_ms", carro.ultima_volta_ms)
     put("day_progression_ms", int((14 * 3600 + packet_id / 60) * 1000) % 86400000)
@@ -517,6 +520,12 @@ def main() -> int:
                         "ao voltar do menu (padrão 0)")
     g.add_argument("--voltas", type=int, default=0,
                    help="encerra após N voltas (padrão 0 = sem fim)")
+    g.add_argument("--corrida", type=int, default=0,
+                   help="manda este total de voltas no pacote, como numa "
+                        "corrida (padrão 0 = treino); não encerra sozinho")
+    g.add_argument("--consumo", type=float, default=0.006,
+                   help="litros por segundo com o acelerador no fundo "
+                        "(padrão 0.006)")
     g.add_argument("--semente", type=int, default=None,
                    help="semente do sorteio, para repetir a mesma sessão")
     args = ap.parse_args()
@@ -552,7 +561,8 @@ def main() -> int:
                  degradacao=args.degradacao, boxes=args.boxes,
                  tempo_box=args.tempo_box, saidas=args.saidas,
                  balanco=args.balanco, reinicia=args.reinicia,
-                 voltas=args.voltas)
+                 voltas=args.voltas, corrida=args.corrida,
+                 consumo=args.consumo)
 
     try:
         pista = trackgen.resolver(args.pista, cfg.comprimento, cfg.elevacao)

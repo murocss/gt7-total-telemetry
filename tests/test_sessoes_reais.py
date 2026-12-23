@@ -105,6 +105,37 @@ class CorridaDeRoadAtlanta(_ComSessoesReais):
 
 
 @unittest.skipUnless(tracks.tracados(), "sem dados/tracados_gt_telemetry.json")
+class CombustivelAoVivoNaCorrida(_ComSessoesReais):
+    """A corrida de 26/10 passada amostra a amostra pela conta do Painel, a
+    20 Hz, com o total de 27 voltas que o jogo manda (0.18.0)."""
+
+    def test_depois_da_parada_preve_a_sobra_da_bandeirada(self):
+        from gt7 import ao_vivo
+        s, = self._abrir(CORRIDA_RA)
+        I = ses.CHANNEL_IDX
+        conta = ao_vivo.CombustivelAoVivo()
+        saldos = {}
+        final = None
+        for v in s.voltas:
+            if v.numero > 27 or (v.numero == 0 and saldos):
+                continue
+            for a in v.amostras[::3]:
+                conta.alimentar({
+                    "lap_count": v.numero, "packet_id": a[I["packet_id"]],
+                    "fuel_level": a[I["fuel"]], "fuel_capacity": 100.0,
+                    "speed_mps": a[I["speed_kmh"]] / 3.6, "car_code": 1,
+                    "total_laps": 27, "flags_decoded": {"car_on_track": True}})
+            saldos[v.numero] = conta.situacao()["saldo"]
+            if v.numero == 27:
+                final = v.canal("fuel")[-1]
+        self.assertAlmostEqual(final, 2.77, places=2)
+        # medido: de 2,51 a 3,98 L entre as voltas 14 e 27
+        for n in range(14, 28):
+            self.assertLess(abs(saldos[n] - final), 1.3, "volta %d" % n)
+        # antes da parada, o que falta é o que se tem de abastecer
+        self.assertLess(saldos[12], -50.0)
+
+
 class ReconhecimentoDaPista(_ComSessoesReais):
 
     def test_cada_pista_reconhecida_pelas_voltas(self):

@@ -29,11 +29,12 @@ import traceback
 import webbrowser
 from datetime import datetime
 from tkinter import filedialog, messagebox, ttk
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from gt7 import __version__
 from gt7 import ai
 from gt7 import analysis as an
+from gt7 import ao_vivo
 from gt7 import cars
 from gt7 import limites
 from gt7 import log
@@ -319,6 +320,7 @@ class Cartao(tk.Canvas):
                          width=1, height=1)
         self._embutidos = []      # (item, x): esticam até a margem direita
         self._a_direita = []      # (item, distância da borda direita, y)
+        self._largos = []         # textos que quebram na margem direita
         # fundo: dois retângulos em cruz, quatro bordas de 1 px, quatro cantos
         self._fundo = [self.create_rectangle(0, 0, 0, 0, fill=PANEL, width=0)
                        for _ in range(2)]
@@ -363,6 +365,10 @@ class Cartao(tk.Canvas):
     def prender_a_direita(self, item: int, distancia: int, y: float) -> None:
         self._a_direita.append((item, distancia, y))
 
+    def quebrar(self, item: int) -> None:
+        """Texto comprido: quebra a linha na margem direita do cartão."""
+        self._largos.append(item)
+
     def fechar(self, largura: int) -> None:
         """Fim da montagem: pede o tamanho do conteúdo."""
         self.configure(width=largura, height=self.y + self.MY)
@@ -379,6 +385,8 @@ class Cartao(tk.Canvas):
             self.coords(item, *xy)
         for item, x in self._embutidos:
             self.itemconfigure(item, width=max(1, W - x - self.MX))
+        for item in self._largos:
+            self.itemconfigure(item, width=max(1, W - 2 * self.MX))
         for item, distancia, y in self._a_direita:
             self.coords(item, W - distancia, y)
 
@@ -442,6 +450,9 @@ class App(tk.Tk):
         self.var_notas = tk.StringVar(value="")
         self.var_modo = tk.StringVar(value="Sessão completa")
         self._paineis_sujos = False
+        # combustível ao vivo: vale sem sessão aberta
+        self.combustivel = ao_vivo.CombustivelAoVivo()
+        self._prova_guardada: Optional[tuple] = None    # (pista, voltas, s)
 
         self._build_style()
         self._build_topbar()
@@ -639,18 +650,41 @@ class App(tk.Tk):
         cv.y += min(6, len(proto.FLAGS)) * Led.ALTURA
         cv.fechar(cv.MX + colunas * Led.LARGURA + cv.MX)
 
+        # --- combustível ao vivo ---------------------------------------------
+        # ao lado dos pneus: numa linha própria, eles saíam da janela padrão.
+        # Números grandes: é para ler de relance, pilotando
+        cv = Cartao(root, "Combustível ao vivo")
+        cv.grid(row=2, column=1, sticky="nsew")
+        medio = tema.fd(18)
+        larg = cv.largura(medio, "faltam 100.0 L") + 16
+        self.comb_labels = {}
+        for i, (key, text) in enumerate((("saldo", "Para terminar"),
+                                         ("autonomia", "O tanque dura"),
+                                         ("consumo", "Consumo por volta"),
+                                         ("restantes", "Até a bandeirada"))):
+            r, c = divmod(i, 2)
+            xc = cv.MX + c * larg
+            yc = cv.y + r * (cv.linha(mudo) + cv.linha(medio) + 4)
+            cv.rotulo(xc, yc, text)
+            self.comb_labels[key] = cv.valor(xc, yc + cv.linha(mudo), medio)
+        cv.y += 2 * (cv.linha(mudo) + cv.linha(medio) + 4)
+        self.lbl_comb_nota = cv.valor(cv.MX, cv.y, mudo, cor=MUTED, texto="")
+        cv.quebrar(self.lbl_comb_nota.item)
+        cv.y += 2 * cv.linha(mudo)
+        cv.fechar(cv.MX + 2 * larg + cv.MX - 16)
+
         # --- pneus ----------------------------------------------------------
         cv = Cartao(root, "Pneus e rodas")
-        cv.grid(row=2, column=0, columnspan=2, sticky="nsew")
+        cv.grid(row=2, column=0, sticky="nsew", padx=(0, 10))
         titulo = tema.f(8, "bold")
         headers = ("", "Temp. (°C)", "Vel. sup. (km/h)", "Slip ratio",
                    "Susp. (mm)", "Raio (m)", "Piso")
         names = (("fl", "Diant. esquerdo"), ("fr", "Diant. direito"),
                  ("rl", "Tras. esquerdo"), ("rr", "Tras. direito"))
-        # colunas como na grade de antes: a mais larga de cada uma + 10 px de
-        # cada lado
+        # a mais larga de cada coluna + 10 px de cada lado; 6 caracteres de
+        # valor ("100.0") para caber também na janela mínima (1000 px)
         largs = [max(cv.largura(mudo, n) for _k, n in names)]
-        largs += [max(cv.largura(titulo, h), cv.colunas(valor, 9)) for h in headers[1:]]
+        largs += [max(cv.largura(titulo, h), cv.colunas(valor, 6)) for h in headers[1:]]
         xs, x = [], cv.MX - 10
         for lg in largs:
             xs.append(x + 10)
@@ -1141,6 +1175,7 @@ class App(tk.Tk):
             self._remontar_paineis()
 
     def _aba_mudou(self, _evt=None):
+        self._prova_guardada = None     # a prova pode ter mudado na Estratégia
         try:
             aba = self.nb.tab(self.nb.select(), "text")
         except Exception:
@@ -2255,6 +2290,7 @@ class App(tk.Tk):
                                    "Informe o IP do PlayStation na mesma rede.")
             return
         save_config({"ip": ip, "packet_type": self.var_type.get()})
+        self.combustivel.zerar()
         self.client = GT7Client(ip, packet_type=self.var_type.get(),
                                 on_packet=self._on_packet)
         self.client.start()
@@ -2399,6 +2435,9 @@ class App(tk.Tk):
                     foreground=GREEN)
 
         data = snap["data"]
+        if data:
+            # em qualquer aba e com a tela congelada: a volta não espera
+            self.combustivel.alimentar(data)
         if not data or self.var_freeze.get():
             return
 
@@ -2488,6 +2527,53 @@ class App(tk.Tk):
             t(cells[3], "%.1f" % (d["susp_height_" + w] * 1000))
             t(cells[4], "%.3f" % d["tyre_radius_" + w])
             t(cells[5], surfaces[i] if i < len(surfaces) else "-")
+
+        self._update_combustivel()
+
+    def _prova_informada(self) -> Tuple[int, float]:
+        """A prova guardada pela aba Estratégia para a pista do campo. Relida
+        ao trocar de aba ou de pista, não a cada atualização."""
+        pista = self.var_pista.get().strip()
+        if self._prova_guardada is None or self._prova_guardada[0] != pista:
+            self._prova_guardada = (pista,) + ao_vivo.prova_da_estrategia(
+                ler_estrategia(pista))
+        return self._prova_guardada[1:]
+
+    def _update_combustivel(self) -> None:
+        voltas, segundos = self._prova_informada()
+        s = self.combustivel.situacao(voltas, segundos)
+        t, c, un = self._txt, self.comb_labels, s["unidade"]
+        t(c["consumo"], "-" if s["consumo"] is None
+          else "%.2f %s" % (s["consumo"], un))
+        t(c["autonomia"], "-" if s["autonomia"] is None
+          else "%.1f voltas" % s["autonomia"])
+        t(c["restantes"], "-" if s["restantes"] is None
+          else "%.1f voltas" % s["restantes"])
+        if s["saldo"] is None:
+            t(c["saldo"], "-", FG)
+        else:
+            t(c["saldo"], "%s %.1f %s" % ("faltam" if s["saldo"] < 0 else "sobram",
+                                          abs(s["saldo"]), un),
+              {"falta": RED, "justo": YELLOW, "sobra": GREEN}[s["folga"]])
+        if s["estado"] == "medindo":
+            nota = ("medindo: feche uma volta inteira sem abastecer (a volta 1 "
+                    "só conta em corrida)")
+        elif s["estado"] == "desligado":
+            nota = "o tanque não está baixando: consumo desligado"
+        else:
+            nota = ("média das últimas %d voltas limpas" % s["n_voltas"]
+                    if s["n_voltas"] > 1 else "medido em 1 volta só")
+            if s["prova"] == "jogo":
+                nota += " · prova de %d voltas (do jogo)" % s["total"]
+            elif s["prova"] == "voltas":
+                nota += " · prova de %d voltas (da aba Estratégia)" % s["total"]
+            elif s["prova"] == "tempo":
+                nota += " · prova de %g min (da aba Estratégia)" % (segundos / 60.0)
+                if s["restantes"] is None:
+                    nota += ", mas não vi a volta 1 abrir"
+            else:
+                nota += " · sem prova: calcule uma na aba Estratégia"
+        t(self.lbl_comb_nota, nota)
 
     def _update_tree(self, d: Dict[str, Any]):
         ptype = d["packet_type"]

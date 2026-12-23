@@ -170,8 +170,10 @@ Para investigar: `GT7_LOG=DEBUG`; o log fica em `logs/`.
   importado é "fim do asfalto" (tipo `asfalto`), não borda. Borda cercada
   (fonte "B", 0.15.0): pneu na faixa e outro logo fora, a até 2,5 m.
 - Próxima rodada (combinada em 09/11/2026, detalhes em
-  `ESTADO_DO_PROJETO.md` seção 17): recursos DURANTE a corrida — começar por
-  combustível ao vivo e delta ao vivo, depois volta fantasma e MoTeC i2.
+  `ESTADO_DO_PROJETO.md` seção 17): recursos DURANTE a corrida — combustível
+  ao vivo feito na 0.18.0 (`gt7/ao_vivo.py`, alimentado pelo ciclo da
+  interface, nunca por pacote); segue o delta ao vivo, depois volta fantasma
+  e MoTeC i2.
 - Depois (combinado em 16/11/2026, ESTADO seção 17): app Android NATIVO em
   Kotlin, só Android — não agora; primeiro amadurecer conceito e interface
   no PC. Até lá: conta nova no núcleo (`gt7/` sem tkinter), a tela só mostra

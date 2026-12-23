@@ -1,7 +1,7 @@
 # Estado do projeto — Telemetria GT7
 
-**Versão atual: 0.17.0 (16/11/2026)** · ramo `main` · GitHub
-`LoikGarra/gt7-total-telemetry`, privado. O último commit e as etiquetas:
+**Versão atual: 0.18.0 (23/12/2026)** · ramo `main` · GitHub
+`murocss/gt7-total-telemetry`, privado. O último commit e as etiquetas:
 `git log -1` e `git tag -n1`.
 
 Este arquivo é o retrato completo do programa: o que ele faz, como faz, por
@@ -75,12 +75,13 @@ Tk e em SVG no HTML, sem matplotlib.
 
 | Parte | Linhas |
 |---|---|
-| `gt7/`, 18 módulos | ~15.040 |
+| `gt7/`, 19 módulos | ~15.240 |
 | programas da raiz | ~3.940 |
-| `tests/`, 27 arquivos | ~7.890 |
+| `tests/`, 28 arquivos | ~8.280 |
 
-São **445 testes automatizados**, todos passando em Python 3.14 (Tk 9.0) e
-em Python 3.13 (Tk 8.6), em cerca de 105 s (7 deles usam cópias das sessões
+São **470 testes automatizados**, todos passando em Python 3.14 (Tk 9.0); até
+a 0.17.0 também em 3.13 (Tk 8.6), que não está no computador novo. Um
+processo por arquivo, 4 de cada vez: ~30 s (8 deles usam cópias das sessões
 reais e são pulados sem elas).
 
 **Quem usa:** um piloto de GT7, o usuário, que treina e corre provas online
@@ -235,9 +236,10 @@ PS5 ──UDP 33740 (Salsa20)──► client.GT7Client (thread)
 
 | Módulo | Linhas | Para que serve | Principais nomes |
 |---|---|---|---|
-| `__init__.py` | 3 | `__version__ = "0.17.0"` | |
+| `__init__.py` | 3 | `__version__ = "0.18.0"` | |
 | `protocol.py` | 408 | layout binário declarativo dos pacotes A/B/~/C, decifragem, parsing, campos derivados | `Field`, `decrypt`, `encrypt`, `parse`, `decode`, `add_derived`, `decode_flags`, `DecodeError` |
 | `salsa20.py` | 94 | Salsa20 em Python puro, usado quando falta o `pycryptodome` (validado byte a byte contra ele) | |
+| `ao_vivo.py` | 188 | contas durante a pilotagem, sem tkinter: combustível ao vivo (0.18.0) | `CombustivelAoVivo` (`alimentar`, `situacao`), `prova_da_estrategia` |
 | `client.py` | 378 | thread UDP: heartbeat, recepção, decodificação, estatísticas, rodízio C → ~ → B → A no modo `auto` | `GT7Client` |
 | `log.py` | 309 | log em arquivo, rotação de 1 MB × 6, `limitar()` (no máximo 1 linha a cada 30 s no caminho quente, 0,5 µs), ganchos de exceção (sys, threading, Tk) | `configurar`, `obter`, `limitar`, `zerar_limites`, `instalar_hook_tk`, `excecao`, `ler_recente` |
 | `cars.py` | 99 | `car_code` → nome do carro (`dados/cars.csv`, `maker.csv`) | `get`, `name`, `reload` |
@@ -1164,6 +1166,7 @@ O git começa na 0.1.0. Antes dele, as entradas datadas do CHANGELOG (05 a
 | 0.15.0 | 09/11 | Correções da revisão geral | a revisão de 09/11 (36 sessões por cópia, simulador, monitor ao vivo, interface, robustez) não achou falha que trave ou perca dado; esta versão corrige o que ela achou, cada correção numa cópia isolada do projeto. **Spa/Spa 24h e Monza** pelo trecho próprio de cada variante; **pedaço de volta** não decide a pista; **treino sem consumo** avisa, e "Consumo na prova"; **incidente de várias voltas** fora do ajuste (fora da amostra: −0,14% → +0,58%, a degradação falsa compensava por acaso); **borda cercada** pelos pneus no mapa (+30%/40% na sessão de mapear); **parada medida** (33,4 s) com botão; parada 0 recusada, progresso e **Cancelar**; abas montadas só quando abertas e G-G leve (escolher volta 822 → 538 ms); **números de volta repetidos** pela volta em si; banco estragado solto; "largada" antiga na parada vira box; pacote fora de ordem descartado; simulador a 600/s no Windows; código sem uso removido. Testes da revisão em `tests/` (`test_robustez`, `test_sessoes_reais`). Mapa gravado remontado uma vez (`mapa.MONTAGEM`). Inventário regravado | 368 |
 | 0.16.0 | 16/11 | Estratégia por perguntas e mapa de combustível | a aba **por perguntas** (voltas ou tempo, parada obrigatória, pneu obrigatório e permitidos por dureza em listas com caixas, combustível da largada, multiplicadores); **mapa de combustível** marcado por stint e usado pela conta (um pneu num mapa por stint; efeito do mapa medido e estendido aos outros pneus); o **consumo digitado saiu**; motor **2,5× mais rápido** com resultado idêntico (prefixos guardados, `_Plano`) e sorteio que não depende mais da abertura; **corrigir pista** de sessão gravada; barra do pedal no replay em passos de 1% (o jogo manda 254/255). Cada parte numa cópia isolada | 423 |
 | 0.17.0 | 16/11 | Estratégia: confiança mínima, voltas digitadas e mapa por pneu | conferido o recurso contra a lista do piloto; entrou o que faltava: o **efeito do mapa não passa de um pneu para outro**; **confiança mínima** (5 voltas e 1/3 do stint mais longo da prova; alta com 12 e 2/3), opção abaixo fica fora e o resultado diz o que falta; **consumo ligado/desligado** identificado e **quanto o tanque dura** informado quando não medido; **voltas digitadas** volta a volta por pneu e mapa; **sem os multiplicadores**; **tempo de parada obrigatório**; **pneus e mapas a considerar** e a tabela **"O que o treino cobre"**; botão "Rotular pneus e mapas..." | 445 |
+| 0.18.0 | 23/12 | Combustível ao vivo | cartão no Painel: quanto sobra ou falta para terminar, voltas que o tanque dura, consumo (média das 3 últimas voltas limpas) e voltas até a bandeirada; conta em `gt7/ao_vivo.py`; prova do jogo ou da aba Estratégia. Corrida de 26/10: previu sobra de 2,5 a 4,0 L, terminou com 2,77 L. Simulador com `--corrida` e `--consumo` | 470 |
 
 Há também o commit `e9a1828`, "Dados aprendidos em Suzuka, Spa e Yas Marina
 (até 04/11)", só com dados: não sobe versão.
@@ -1218,23 +1221,25 @@ Há também o commit `e9a1828`, "Dados aprendidos em Suzuka, Spa e Yas Marina
 16. **"Usar no celular, independente do PC"** → app Android nativo em
     Kotlin, só Android, depois de amadurecer o conceito e a interface no PC
     (seção 17).
+17. **"Pode começar" (combustível ao vivo)** → 0.18.0.
 
 ---
 
 ## 15. Testes automatizados
 
-`python -m unittest discover -s tests -v`: só biblioteca padrão, **445
+`python -m unittest discover -s tests -v`: só biblioteca padrão, **470
 testes**, ~105 s, passando no 3.14 e no 3.13.
 Os testes com Tk abrem janelas reais, escondidas. As sessões são montadas em
 memória ou em pastas temporárias. **Só o `test_sessoes_reais.py` lê
 `sessoes/`, e só para copiar** as sessões que usa para uma pasta temporária
-(`carregar` pode migrar o banco); sem a pasta, os 7 testes dele são pulados.
+(`carregar` pode migrar o banco); sem a pasta, os 8 testes dele são pulados.
 `GT7_SESSOES_REAIS` aponta outra pasta de origem (útil numa cópia do
 projeto, que não tem `sessoes/`).
 
 | Arquivo | Testes | O que protege |
 |---|---|---|
 | `test_estrategia.py` | 87 | o motor da estratégia |
+| `test_ao_vivo.py` | 24 | combustível ao vivo: a conta e o cartão do Painel (0.18.0) |
 | `test_ui_estrategia.py` | 36 | a aba Estratégia com Tk real |
 | `test_mapa_combustivel.py` | 19 | mapa de combustível: gravação, modelos, o efeito não passa de um pneu para outro, conta escolhendo o mapa, regras por dureza, diálogo de stints (0.16.0, 0.17.0) |
 | `test_perguntas_estrategia.py` | 15 | a aba por perguntas, tempo de parada obrigatório, sem multiplicadores (0.16.0, 0.17.0) |
@@ -1255,7 +1260,7 @@ projeto, que não tem `sessoes/`).
 | `test_numeros_repetidos.py` | 12 | números de volta repetidos (0.15.0) |
 | `test_replay.py` | 10 | gravação de replay |
 | `test_robustez.py` | 10 | protocolo, Salsa20, gravador, banco, voltas degeneradas, estratégia sorteada (0.15.0) |
-| `test_sessoes_reais.py` | 7 | as sessões reais, por cópia (0.15.0) |
+| `test_sessoes_reais.py` | 8 | as sessões reais, por cópia (0.15.0) |
 | `test_simulador.py` | 6 | compasso de envio do simulador (0.15.0) |
 | `test_abas.py` | 5 | abas montadas só quando abertas, G-G leve (0.15.0) |
 | `test_cliente.py` | 4 | pacote fora de ordem (0.15.0) |
@@ -1796,7 +1801,7 @@ impreciso, aproximado ou faltando.
     código usa `rodas_fora` corretamente.
 22. **O CHANGELOG da 0.12.0 diz 237 testes,** mas naquela versão a bateria
     rodava 238 (conferido em 06/11/2026, nos dois Pythons). Na 0.12.1 eram
-    244; na 0.13.0, 272; na 0.14.0, 297; na 0.15.0, 368; na 0.16.0, 423; na 0.17.0, 445.
+    244; na 0.13.0, 272; na 0.14.0, 297; na 0.15.0, 368; na 0.16.0, 423; na 0.17.0, 445; na 0.18.0, 470.
 23. **Sessões de simulador antigas** (antes da correção do `sway`, set/2026)
     mostram balanço sem sentido. Regravar se for usá-las.
 
@@ -1827,7 +1832,9 @@ calcula. Esforço estimado entre parênteses.
 para começar: usam contas que o programa já faz e mudam a decisão na hora em
 que ela é tomada):**
 
-1. **Combustível ao vivo** (pequeno): consumo médio das últimas voltas
+1. **Combustível ao vivo** — FEITO na 0.18.0; falta conferir com o
+   console ligado (inclusive o que o `total_laps` traz numa corrida por
+   tempo). Era (pequeno): consumo médio das últimas voltas
    limpas, voltas que o tanque aguenta e se dá para terminar a prova
    ("faltam 2,3 L" / "sobram 1,1 L"). Duração da prova: o `total_laps` que
    o jogo manda numa corrida, ou a prova da aba Estratégia. Mesma conta de

@@ -118,6 +118,7 @@ parâmetros abaixo produzem os eventos que cada recurso do monitor procura:
 | Saída de pista e limites do traçado | `--saidas 0.3` |
 | Sub/sobre-esterço | `--balanco 0.3` (ou `-0.3`) |
 | Térmica e degradação ao longo do stint | `--degradacao 2.5` |
+| Combustível ao vivo numa corrida | `--corrida 12 --consumo 0.1` |
 | Volta parcial / contador reiniciando | `--reinicia-voltas 4` |
 | Identificação de pista | `--comprimento 4600 --elevacao 40` |
 | Carro e categoria no relatório | `--carro 1905 --categoria Gr.3` |
@@ -198,13 +199,29 @@ troca de aba e atualização ao vivo leves.
 
 | Aba | Para que serve |
 |---|---|
-| **Painel** | leitura ao vivo: velocidade, RPM com zona de alerta, marcha, pedais, corrida, motor, flags, pneus e nome do carro |
+| **Painel** | leitura ao vivo: velocidade, RPM com zona de alerta, marcha, pedais, corrida, motor, flags, pneus e nome do carro; **combustível ao vivo** (ver abaixo) |
 | **Sessão** | abre e fecha sessões, escolhe quais voltas entram no relatório, importa e exporta, salva CSV da sessão ou de uma volta; "Mapa da pista..." mostra o mapa acumulado da pista; "Nova pista..." adiciona uma pista que não está na lista |
 | **Relatório** | o relatório da sessão inteira, desenhado aqui dentro — sem abrir HTML |
 | **Voltas** | relatório de uma volta específica, escolhida num seletor, com o **mapa da volta fixo à esquerda** seguindo o cursor dos gráficos (ver abaixo) |
 | **Comparar** | duas **voltas** sobrepostas — da mesma sessão ou de sessões diferentes — com delta acumulado e comentário opcional da IA; gráficos com zoom e cursor ligados |
 | **Todos os campos** | os 102 campos do protocolo com offset, unidade e observação |
 | **Bruto / hex** | hex dump do pacote cifrado e do decifrado lado a lado |
+
+### Combustível ao vivo (Painel)
+
+Funciona assim que a telemetria chega, sem precisar abrir sessão:
+
+- **Para terminar**: quantos litros sobram ou faltam na bandeirada. Vermelho
+  falta, amarelo sobra menos de meia volta, verde sobra mais. Se você ainda
+  vai parar, "faltam" é o que tem de abastecer.
+- **O tanque dura**, **Consumo por volta** e **Até a bandeirada** (voltas que
+  faltam).
+
+O consumo é a média das últimas 3 voltas limpas: inteiras, sem abastecer.
+No treino a volta 1 não conta, porque começa na saída do box. O total de
+voltas vem do jogo; se ele não mandar, vale a prova que você calculou na aba
+Estratégia para a pista do campo Pista. Em prova por tempo, conecte antes de
+a volta 1 abrir: o relógio conta daí. Em replay o cartão não mede.
 
 ### Mapa que segue o cursor e zoom nos gráficos (aba Voltas)
 
@@ -572,6 +589,7 @@ gt7/
   salsa20.py        Salsa20 puro em Python (fallback sem dependências)
   client.py         thread UDP: heartbeat, recepção, decodificação, estatísticas
   log.py            registro de execução em arquivo, com limite de repetição
+  ao_vivo.py        contas durante a pilotagem: combustível ao vivo
   cars.py           traduz o car_code para o nome do carro
   session.py        sessões, voltas, marcações, SQLite, importar/exportar
   estrategia.py     modelo de pneu, enumeração e Monte Carlo de estratégias
@@ -1342,7 +1360,6 @@ tela; o monitor só no arquivo, a menos que você passe `--verboso`.
 O que falta é ajuda **durante** a corrida (detalhes e ordem em
 `ESTADO_DO_PROJETO.md`, seção 17):
 
-- Combustível ao vivo: voltas que o tanque aguenta e se dá para terminar
 - Delta ao vivo contra a melhor volta
 - Volta fantasma de referência sobreposta ao vivo, durante a pilotagem
 - Exportação para MoTeC i2
