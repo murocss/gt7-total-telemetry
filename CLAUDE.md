@@ -172,6 +172,10 @@ Para investigar: `GT7_LOG=DEBUG`; o log fica em `logs/`.
 - Próxima rodada (combinada em 09/11/2026, detalhes em
   `ESTADO_DO_PROJETO.md` seção 17): recursos DURANTE a corrida — começar por
   combustível ao vivo e delta ao vivo, depois volta fantasma e MoTeC i2.
+- Depois (combinado em 16/11/2026, ESTADO seção 17): app Android NATIVO em
+  Kotlin, só Android — não agora; primeiro amadurecer conceito e interface
+  no PC. Até lá: conta nova no núcleo (`gt7/` sem tkinter), a tela só mostra
+  — o que fica na tela é reescrito duas vezes.
 - Pendências: mais casos fora da amostra (só um validado: treino 25/10 →
   corrida 26/10, +0,58%, em `test_sessoes_reais.py`). As 4 sessões de Spa de 04/11 estão gravadas como
   "Spa 24h Layout" mas são do traçado normal — o piloto corrige pelo botão

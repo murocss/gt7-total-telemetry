@@ -1352,6 +1352,9 @@ O que falta é ajuda **durante** a corrida (detalhes e ordem em
 - Ficha de acerto por sessão
 - Descoberta do console na rede, sem digitar o IP
 
+Depois disso, um app Android nativo, para usar o programa sem o PC: o
+celular recebe a telemetria do PS5 direto pelo Wi-Fi.
+
 ---
 
 ## Referências

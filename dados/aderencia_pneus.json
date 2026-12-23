@@ -30,9 +30,17 @@
   }
  },
  "Jaguar F-type Gr.3|Yas Marina Circuit": {
+  "Comfort Soft": {
+   "g": 1.9597,
+   "voltas": 2
+  },
+  "Racing Medium": {
+   "g": 1.8296,
+   "voltas": 28
+  },
   "Racing Soft": {
-   "g": 1.9231,
-   "voltas": 4
+   "g": 1.8249,
+   "voltas": 95
   }
  },
  "Nissan GT-R Gr.4|Michelin Raceway Road Atlanta": {

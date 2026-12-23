@@ -1215,6 +1215,9 @@ Há também o commit `e9a1828`, "Dados aprendidos em Suzuka, Spa e Yas Marina
     pneu, sem propagar; vida opcional; autonomia pela telemetria; nível de
     confiança mínimo; pneus e mapas que não valem treinar; stints digitados
     volta a volta → 0.17.0.
+16. **"Usar no celular, independente do PC"** → app Android nativo em
+    Kotlin, só Android, depois de amadurecer o conceito e a interface no PC
+    (seção 17).
 
 ---
 
@@ -1856,7 +1859,9 @@ que ela é tomada):**
    dos itens 1 e 5.
 7. **Painel no celular ou tablet** (médio): o painel numa página servida na
    rede de casa (`http.server` da biblioteca padrão, só leitura), para uma
-   tela ao lado da TV. Só a rede local.
+   tela ao lado da TV. Só a rede local. Não é o app: precisa do PC ligado; o
+   app Android nativo vem depois (abaixo), mas esta página já serve para
+   experimentar a tela pequena.
 
 **Análise depois da sessão:**
 
@@ -1878,6 +1883,57 @@ que ela é tomada):**
 tela): distância e posição dos rivais, desgaste real do pneu (o programa
 estima pelo tempo de volta), dano, temperatura da pista e clima, acerto do
 carro.
+
+### Depois: app Android nativo, em Kotlin (combinado em 16/11/2026)
+
+O piloto quer usar o programa em qualquer lugar, com o PC desligado ou
+longe. Ficou decidido:
+
+- **Só Android** (iPhone fora dos planos), **app nativo**, instalado e
+  usado como qualquer outro do celular, **escrito em Kotlin**.
+- **Não agora.** Primeiro amadurecer no PC o conceito, a dinâmica e a
+  interface (a próxima rodada acima faz parte disso); o port começa depois,
+  com o programa do PC servindo de modelo.
+
+**Por que quem captura é o celular, e não um servidor na internet:** o PS5
+manda a telemetria só na rede local, para o aparelho que pediu. Para um
+servidor receber seria preciso abrir uma porta no roteador da casa do PS5:
+não dá fora de casa, muita operadora não dá IP público (CGNAT) e o console
+ficaria exposto. A internet serve, no máximo, para guardar cópia das sessões.
+
+**O que o Android exige:** gravar com a tela apagada (serviço em primeiro
+plano, com a notificação de "gravando", e o app fora da economia de
+bateria); receber os 60 pacotes por segundo pelo Wi-Fi e decifrar
+(Salsa20); instalar o APK à mão (a Play Store é opcional). Para desenvolver:
+Android Studio e o SDK no PC — perguntar antes de instalar.
+
+**O que o Kotlin implica:** o núcleo (protocolo, Salsa20, gravação,
+análises, estratégia, pista e mapa — o grosso das ~15 mil linhas de `gt7/`)
+é reescrito, e o programa do PC continua em Python. São dois programas: uma
+correção feita num tem de ser feita no outro.
+
+**Para o port sair mais barato, desde já no PC:**
+
+1. **Conta no núcleo, tela só mostra.** `protocol`, `session`, `analysis`,
+   `estrategia`, `mapa` e `tracks` não importam tkinter; recurso novo põe a
+   conta ali e o mínimo dentro de `ui_report` e do monitor — o que estiver
+   na tela é reescrito duas vezes.
+2. **Os testes com resposta conhecida são a especificação do app.** Antes
+   do port, exportar entradas e respostas para arquivos que os testes do
+   Kotlin leiam: pacotes de exemplo do protocolo, o cenário de 25/10
+   (39:39.9 contra 39:50.3), a parada de 33,4 s, o reconhecimento de pista.
+   O Monte Carlo do Kotlin sorteia com outro gerador: compara-se com
+   tolerância, não número a número.
+3. **O mesmo `.db` dos dois lados** (o Android tem SQLite): sessão gravada
+   no celular abre no PC e vice-versa. A regra de nunca quebrar `.db` antigo
+   (coluna nova por `ALTER TABLE`) vale lá também.
+4. **Os dados vão junto:** `dados/tracados_gt_telemetry.json` é de
+   terceiros (MIT) — pode ir no app com o aviso de licença; os mapas
+   aprendidos (`dados/mapas/`) e as pistas do piloto
+   (`dados/pistas_usuario.json`) são JSON que o app lê como estão.
+5. **Biblioteca nova no app** (Salsa20, gráficos etc.): perguntar antes,
+   como aqui, e conferir a licença. O Salsa20 em Python puro
+   (`gt7/salsa20.py`) já mostra que dá para fazer sem biblioteca.
 
 ### Outras pendências
 
